@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RequiplyClient, RequiplyError } from '../src/index';
+import { RequiplyClient, RequiplyError, isPublishableKey, isSecretKey } from '../src/index';
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(body), {
@@ -17,6 +17,21 @@ describe('RequiplyClient', () => {
     await client.inventory.list();
 
     expect(String(fetcher.mock.calls[0]![0])).toBe('https://api.requiply.com/api/public/v1/inventory/list');
+  });
+
+  it('calls the global fetch the way browsers require, not as a method of the client', async () => {
+    // A browser's fetch throws "Illegal invocation" unless called on the window or detached.
+    const browserFetch = vi.fn(function (this: unknown) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      return Promise.resolve(jsonResponse({ items: [], nextCursor: null }));
+    });
+    vi.stubGlobal('fetch', browserFetch);
+    try {
+      await new RequiplyClient({ apiKey: 'rq_pk_live_test' }).inventory.list();
+      expect(browserFetch).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('sends auth and serializes query parameters', async () => {
@@ -92,7 +107,10 @@ describe('RequiplyClient', () => {
 
   it('changes whether a rental product is visible to clients', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({
-      itemGroup: { id: 'tent 1', name: 'Tent', visibleToClients: false },
+      itemGroup: { id: 'tent 1', sku: 'TENT', name: 'Tent', visibleToClients: false },
+      changes: [{ field: 'visibleToClients', before: true, after: false }],
+      warnings: [],
+      applied: true,
     }));
     const client = new RequiplyClient({
       apiKey: 'rq_sk_live_test',
@@ -107,6 +125,166 @@ describe('RequiplyClient', () => {
     expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
     expect(JSON.parse(String(init?.body))).toEqual({ visibleToClients: false });
     expect(itemGroup.visibleToClients).toBe(false);
+  });
+
+  it('edits a rental product with custom fields as a dry run', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({
+      itemGroup: { id: 'tent', sku: 'TENT', name: 'Tent', basePrice: 120 },
+      changes: [{ field: 'basePrice', before: 100, after: 120 }],
+      warnings: ['The totals of bookings already made do not change.'],
+      applied: false,
+    }));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    const result = await client.inventory.updateGroup('tent', {
+      basePrice: 120,
+      labelId: null,
+      customFields: { color: 'green' },
+      dryRun: true,
+    });
+
+    const [, init] = fetcher.mock.calls[0]!;
+    expect(JSON.parse(String(init?.body))).toEqual({
+      basePrice: 120,
+      labelId: null,
+      customFields: { color: 'green' },
+      dryRun: true,
+    });
+    expect(result.applied).toBe(false);
+    expect(result.changes[0]).toEqual({ field: 'basePrice', before: 100, after: 120 });
+  });
+
+  it('edits a unit by its code', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({
+      unit: { id: 'u1', sku: 'TENT-001', serialNumber: 'SN 1', status: 'onMaintenance', groupId: 'tent', groupName: 'Tent' },
+      changes: [{ field: 'status', before: 'available', after: 'onMaintenance' }],
+      warnings: [],
+      applied: true,
+    }));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    const { unit } = await client.inventory.updateUnit('TENT/001', { status: 'onMaintenance', serialNumber: 'SN 1' });
+
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(`${init?.method} ${String(url)}`).toBe('PATCH https://example.com/api/public/v1/inventory/items/TENT%2F001');
+    expect(JSON.parse(String(init?.body))).toEqual({ status: 'onMaintenance', serialNumber: 'SN 1' });
+    expect(unit.status).toBe('onMaintenance');
+  });
+
+  it('joins inventory ids into one query value', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({ items: [], nextCursor: null }));
+    const client = new RequiplyClient({ apiKey: 'rq_pk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    await client.inventory.list({ ids: ['a', 'b'] });
+    await client.inventory.list({ ids: 'c' });
+
+    expect(String(fetcher.mock.calls[0]![0])).toBe('https://example.com/api/public/v1/inventory/list?ids=a%2Cb');
+    expect(String(fetcher.mock.calls[1]![0])).toBe('https://example.com/api/public/v1/inventory/list?ids=c');
+  });
+
+  it('joins inventory slugs into one query value', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({ items: [], nextCursor: null }));
+    const client = new RequiplyClient({ apiKey: 'rq_pk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    await client.inventory.list({ slugs: ['red-tent', 'dance-floor'] });
+
+    expect(String(fetcher.mock.calls[0]![0])).toBe('https://example.com/api/public/v1/inventory/list?slugs=red-tent%2Cdance-floor');
+  });
+
+  it('calls the profit and item performance reports', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({}));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    await client.reports.profit({ rankBy: 'profit', limit: 5, itemGroupId: 'tent' });
+    await client.reports.itemPerformance({ itemGroupId: 'tent', dateFrom: '2026-11-01', dateTo: '2026-11-28' });
+
+    const calls = fetcher.mock.calls.map(([url, init]) => `${init?.method} ${String(url)}`);
+    expect(calls).toEqual([
+      'GET https://example.com/api/public/v1/reports/profit?rankBy=profit&limit=5&itemGroupId=tent',
+      'GET https://example.com/api/public/v1/reports/item-performance?itemGroupId=tent&dateFrom=2026-11-01&dateTo=2026-11-28',
+    ]);
+  });
+
+  it('sends bundle choices and booking custom fields', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({ success: true, reservationId: 1, reservationOrgId: 1, totalCost: 10, currency: 'UAH', isRequest: true }));
+    const client = new RequiplyClient({ apiKey: 'rq_pk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    await client.bookings.create({
+      startDate: '2026-07-01T09:00',
+      endDate: '2026-07-02T09:00',
+      items: [],
+      bundles: [{ bundleId: 'kit', quantity: 1, choices: ['helmet-m'] }],
+      deliveryType: 'pickup',
+      asRequest: true,
+      customFields: { event_name: 'Wedding' },
+    });
+
+    const [, init] = fetcher.mock.calls[0]!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      bundles: [{ bundleId: 'kit', quantity: 1, choices: ['helmet-m'] }],
+      customFields: { event_name: 'Wedding' },
+    });
+  });
+
+  it('tells secret and publishable keys apart', () => {
+    expect(isSecretKey('rq_sk_live_abc')).toBe(true);
+    expect(isSecretKey('rq_pk_live_abc')).toBe(false);
+    expect(isPublishableKey('rq_pk_live_abc')).toBe(true);
+    expect(isPublishableKey('rq_sk_live_abc')).toBe(false);
+    expect(isPublishableKey('rq_widget_abc')).toBe(false);
+    expect(isSecretKey(undefined as unknown as string)).toBe(false);
+  });
+
+  it('refuses a secret key in the browser unless allowed', () => {
+    vi.stubGlobal('window', {});
+    try {
+      expect(() => new RequiplyClient({ apiKey: 'rq_sk_live_test', fetch: vi.fn() })).toThrow('Secret Requiply API keys');
+      expect(() => new RequiplyClient({ apiKey: 'rq_pk_live_test', fetch: vi.fn() })).not.toThrow();
+      expect(() => new RequiplyClient({
+        apiKey: 'rq_sk_live_test',
+        fetch: vi.fn(),
+        dangerouslyAllowSecretKeyInBrowser: true,
+      })).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('resolves an unavailable booking with the short products', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({
+      success: false,
+      message: 'Not enough units',
+      totalCost: 0,
+      currency: 'UAH',
+      reason: 'unavailable',
+      unavailableGroups: [{ groupId: 'camera', name: 'Camera', requested: 3, available: 1 }],
+    }));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', fetch: fetcher });
+
+    const result = await client.bookings.create({
+      startDate: '2026-07-01T09:00',
+      endDate: '2026-07-02T09:00',
+      items: [{ groupId: 'camera', quantity: 3 }],
+      deliveryType: 'pickup',
+      paymentType: 'payOnPickup',
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.unavailableGroups?.[0]?.available).toBe(1);
+  });
+
+  it('reads the reason from data.code when the API sends a code', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse(
+      { statusCode: 400, statusMessage: 'email or phone is required', data: { code: 'client_contact_required' } },
+      { status: 400 },
+    ));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', fetch: fetcher });
+
+    await expect(client.clients.create({ name: 'Olena' })).rejects.toMatchObject({
+      status: 400,
+      message: 'email or phone is required',
+      reason: 'client_contact_required',
+    });
   });
 
   it('resolves a refused booking without throwing', async () => {

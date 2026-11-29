@@ -24,6 +24,8 @@ import type {
   InventoryStatusParams,
   InventoryStatusResponse,
   ItemGroupResponse,
+  ItemPerformanceReportParams,
+  ItemPerformanceReportResponse,
   ItemGroupUpdateInput,
   ItemGroupUpdateResponse,
   OrgInfoResponse,
@@ -36,6 +38,8 @@ import type {
   PipelineReportResponse,
   PricingQuoteInput,
   PricingQuoteResponse,
+  ProfitReportParams,
+  ProfitReportResponse,
   QueryValue,
   RequiplyClientOptions,
   RequiplyErrorReason,
@@ -55,6 +59,8 @@ import type {
   TopClientsReportResponse,
   TopItemsReportParams,
   TopItemsReportResponse,
+  UnitUpdateInput,
+  UnitUpdateResponse,
   UtilizationReportParams,
   UtilizationReportResponse,
 } from './types.js';
@@ -75,9 +81,37 @@ interface ApiErrorBody {
 
 export const DEFAULT_REQUIPLY_API_URL = 'https://api.requiply.com';
 
+const PUBLISHABLE_KEY_PREFIX = 'rq_pk_';
+const SECRET_KEY_PREFIX = 'rq_sk_';
+
+/**
+ * Tells whether a Requiply API key is a secret key (`rq_sk_...`), which must
+ * only be used in server code.
+ *
+ * @param key - The API key as issued.
+ * @returns True for a secret key.
+ */
+export function isSecretKey(key: string): boolean {
+  return typeof key === 'string' && key.trim().startsWith(SECRET_KEY_PREFIX);
+}
+
+/**
+ * Tells whether a Requiply API key is a publishable key (`rq_pk_...`), which is
+ * safe to ship in browser code.
+ *
+ * @param key - The API key as issued.
+ * @returns True for a publishable key.
+ */
+export function isPublishableKey(key: string): boolean {
+  return typeof key === 'string' && key.trim().startsWith(PUBLISHABLE_KEY_PREFIX);
+}
+
 export class RequiplyError extends Error {
   readonly status: number;
-  /** Machine-readable refusal reason from the API, e.g. `out_of_stock`. */
+  /**
+   * Machine-readable refusal reason from the API, e.g. `out_of_stock`: the error's
+   * `data.reason`, else its `data.code` (client, custom field and inventory edit checks).
+   */
   readonly reason?: RequiplyErrorReason;
   /** Extra fields the API attached to the error, e.g. `availableQuantity`. */
   readonly data?: Record<string, unknown>;
@@ -107,6 +141,7 @@ export class RequiplyClient {
   readonly org = {
     info: (options?: RequiplyRequestOptions) =>
       this.request<OrgInfoResponse>('/org/info', { options }),
+    /** Organization details with plan and usage stats. Secret keys only. */
     summary: (options?: RequiplyRequestOptions) =>
       this.request<OrgSummaryResponse>('/org/summary', { options }),
   };
@@ -123,16 +158,41 @@ export class RequiplyClient {
 
   readonly inventory = {
     list: (params: InventoryListParams = {}, options?: RequiplyRequestOptions) =>
-      this.request<InventoryListResponse>('/inventory/list', { query: params, options }),
+      this.request<InventoryListResponse>('/inventory/list', {
+        query: {
+          ...params,
+          ids: Array.isArray(params.ids) ? params.ids.join(',') : params.ids,
+          slugs: Array.isArray(params.slugs) ? params.slugs.join(',') : params.slugs,
+        },
+        options,
+      }),
     getGroup: (groupId: string, options?: RequiplyRequestOptions) =>
       this.request<ItemGroupResponse>(`/inventory/groups/${encodeURIComponent(groupId)}`, { options }),
-    /** Shows or hides a rental product for clients. Secret keys only. */
+    /**
+     * Edits a rental product the way the app's product form does (photos aside):
+     * name, description, category, prices, deposit, VAT rate, label, client
+     * visibility, subrental terms and custom fields. `dryRun: true` returns the
+     * changes without saving. Equipment for sale and archived products answer `400`.
+     * Secret keys only.
+     */
     updateGroup: (groupId: string, input: ItemGroupUpdateInput, options?: RequiplyRequestOptions) =>
       this.request<ItemGroupUpdateResponse>(`/inventory/groups/${encodeURIComponent(groupId)}`, {
         method: 'PATCH',
         body: input,
         options,
       }),
+    /**
+     * Edits a unit, found by id or unit code: serial number, status (put on
+     * maintenance, or return a lost unit to stock) and custom fields. `dryRun: true`
+     * returns the changes without saving. Secret keys only.
+     */
+    updateUnit: (unitIdOrCode: string, input: UnitUpdateInput, options?: RequiplyRequestOptions) =>
+      this.request<UnitUpdateResponse>(`/inventory/items/${encodeURIComponent(unitIdOrCode)}`, {
+        method: 'PATCH',
+        body: input,
+        options,
+      }),
+    /** Units on rent right now and the bookings holding them. Secret keys only. */
     status: (params: InventoryStatusParams = {}, options?: RequiplyRequestOptions) =>
       this.request<InventoryStatusResponse>('/inventory/status', { query: params, options }),
   };
@@ -176,13 +236,16 @@ export class RequiplyClient {
         body: input,
         options,
       }),
+    /** Secret keys only. */
     list: (params: BookingListParams = {}, options?: RequiplyRequestOptions) =>
       this.request<BookingListResponse>('/bookings/list', { query: params, options }),
+    /** Secret keys only. `id` is the internal id, or the booking number shown in the app with `idKind: 'org'`. */
     get: (
       id: number,
       params: { idKind?: 'internal' | 'org' } = {},
       options?: RequiplyRequestOptions,
     ) => this.request<BookingDetailResponse>(`/bookings/${id}`, { query: params, options }),
+    /** Adds a staff note (up to 4000 characters) to a booking by its internal id. Secret keys only. */
     addNote: (id: number, content: string, options?: RequiplyRequestOptions) =>
       this.request<BookingNoteResponse>(`/bookings/${id}/notes`, {
         method: 'POST',
@@ -191,6 +254,7 @@ export class RequiplyClient {
       }),
   };
 
+  /** Secret keys only. */
   readonly clients = {
     lookup: (input: ClientLookupInput, options?: RequiplyRequestOptions) =>
       this.request<ClientLookupResponse>('/clients/lookup', {
@@ -214,9 +278,10 @@ export class RequiplyClient {
   };
 
   readonly sales = {
+    /** Secret keys only. */
     list: (params: SalesListParams = {}, options?: RequiplyRequestOptions) =>
       this.request<SalesListResponse>('/sales/list', { query: params, options }),
-    /** `id` is the sale UUID, or the sale number shown in the app with `idKind: 'org'`. */
+    /** Secret keys only. `id` is the sale UUID, or the sale number shown in the app with `idKind: 'org'`. */
     get: (
       id: string | number,
       params: { idKind?: 'internal' | 'org' } = {},
@@ -230,6 +295,7 @@ export class RequiplyClient {
       }),
   };
 
+  /** Secret keys only. */
   readonly reports = {
     revenue: (params: RevenueReportParams = {}, options?: RequiplyRequestOptions) =>
       this.request<RevenueReportResponse>('/reports/revenue', { query: params, options }),
@@ -247,6 +313,12 @@ export class RequiplyClient {
       this.request<OverdueReportResponse>('/reports/overdue', { query: params, options }),
     pipeline: (params: PipelineReportParams = {}, options?: RequiplyRequestOptions) =>
       this.request<PipelineReportResponse>('/reports/pipeline', { query: params, options }),
+    /** Revenue, expenses and profit per product, service and subrental, as the Analytics page counts them. */
+    profit: (params: ProfitReportParams = {}, options?: RequiplyRequestOptions) =>
+      this.request<ProfitReportResponse>('/reports/profit', { query: params, options }),
+    /** One product's figures, series, units, clients and bookings, as the Analytics page item view shows them. */
+    itemPerformance: (params: ItemPerformanceReportParams, options?: RequiplyRequestOptions) =>
+      this.request<ItemPerformanceReportResponse>('/reports/item-performance', { query: params, options }),
   };
 
   private readonly apiKey: string;
@@ -261,7 +333,7 @@ export class RequiplyClient {
     const baseUrl = options.baseUrl?.trim() || DEFAULT_REQUIPLY_API_URL;
     if (
       typeof window !== 'undefined'
-      && options.apiKey.startsWith('rq_sk_')
+      && isSecretKey(options.apiKey)
       && !options.dangerouslyAllowSecretKeyInBrowser
     ) {
       throw new TypeError(
@@ -297,7 +369,10 @@ export class RequiplyClient {
       headers.set('Content-Type', 'application/json');
     }
 
-    const response = await this.fetcher(url, {
+    // Called detached, never as `this.fetcher(...)`: browsers reject a `fetch` whose receiver
+    // is not the window ("Illegal invocation").
+    const fetcher = this.fetcher;
+    const response = await fetcher(url, {
       method: config.method ?? 'GET',
       headers,
       body: config.body === undefined ? undefined : JSON.stringify(config.body),
@@ -316,7 +391,9 @@ export class RequiplyClient {
         error?.message || error?.statusMessage || `Requiply API request failed with status ${response.status}`,
         {
           status: response.status,
-          reason: typeof errorData?.reason === 'string' ? errorData.reason : undefined,
+          reason: typeof errorData?.reason === 'string'
+            ? errorData.reason
+            : typeof errorData?.code === 'string' ? errorData.code : undefined,
           data: errorData,
           details: data,
           retryAfter: retryAfter !== undefined && Number.isFinite(retryAfter) ? retryAfter : undefined,

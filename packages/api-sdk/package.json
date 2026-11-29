@@ -1,6 +1,6 @@
 {
   "name": "@requiply/api-sdk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "TypeScript SDK for building equipment rental websites and apps with Requiply",
   "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
   "license": "MIT",
@@ -58,6 +58,6 @@
   },
   "devDependencies": {
     "typescript": "^5.7.2",
-    "vitest": "^4.1.9"
+    "vitest": "^5.1.2"
   }
 }

@@ -74,7 +74,17 @@ const quote = await requiply.pricing.quote({
 });
 ```
 
-Products the rental business hides from clients never reach a publishable key. Secret-key resources include booking administration, clients, reports, inventory status, client visibility, and organization summaries. The client rejects `rq_sk_` keys in browser environments unless explicitly overridden.
+Products and services the rental business hides from clients never reach a publishable key. Secret-key resources include booking administration, clients, reports, inventory edits, inventory status, and organization summaries. The client rejects `rq_sk_` keys in browser environments unless explicitly overridden.
+
+`isSecretKey()` and `isPublishableKey()` tell the two kinds apart, for example to keep a secret key out of a browser bundle:
+
+```ts
+import { isPublishableKey } from '@requiply/api-sdk';
+
+if (!isPublishableKey(publicKey)) {
+  throw new Error('Only a publishable Requiply key may be exposed to the browser');
+}
+```
 
 ## What you can build
 
@@ -86,25 +96,27 @@ Products the rental business hides from clients never reach a publishable key. S
 
 ## Resources
 
-- `org.info()`, `org.summary()`
-- `categories.list()`, `services.list()`
-- `inventory.list()`, `inventory.getGroup()`, `inventory.updateGroup()`, `inventory.status()`
-- `bundles.list()`, `bundles.get()`
-- `availability.calendar()`, `availability.items()`
-- `pricing.quote()`
-- `bookings.create()`, `bookings.list()`, `bookings.get()`, `bookings.addNote()`
-- `clients.lookup()`, `clients.create()`
-- `saleItems.list()`, `saleItems.get()`
-- `sales.list()`, `sales.get()`, `sales.create()`
-- `reports.revenue()`, `reports.bookingsSummary()`, `reports.utilization()`
-- `reports.topItems()`, `reports.topClients()`, `reports.outstanding()`
-- `reports.overdue()`, `reports.pipeline()`
+| Resource | Publishable and secret keys | Secret keys only |
+| --- | --- | --- |
+| `org` | `info()` | `summary()` |
+| `categories`, `services` | `list()` | |
+| `inventory` | `list()`, `getGroup()` | `updateGroup()`, `updateUnit()`, `status()` |
+| `bundles` | `list()`, `get()` | |
+| `availability` | `calendar()`, `items()` | |
+| `pricing` | `quote()` | |
+| `bookings` | `create()` | `list()`, `get()`, `addNote()` |
+| `clients` | | `lookup()`, `create()` |
+| `saleItems` | `list()`, `get()` | |
+| `sales` | `create()` | `list()`, `get()` |
+| `reports` | | `revenue()`, `bookingsSummary()`, `utilization()`, `topItems()`, `topClients()`, `outstanding()`, `overdue()`, `pipeline()`, `profit()`, `itemPerformance()` |
+
+A secret-only method called with a publishable key answers `403`. Publishable keys reach sale items and `sales.create()` only while the organization sells to customers.
 
 Every method accepts request options as its final argument: an abort `signal` and custom `headers`.
 
 ## Creating bookings
 
-A regular booking needs a `paymentType`; a booking request (`asRequest: true`) waits for staff approval and needs none. A booking the rental business cannot accept, for example because the items are taken or the pickup falls outside working hours, resolves with `success: false` instead of throwing, so check it before using the booking ids.
+A regular booking needs a `paymentType`; a booking request (`asRequest: true`) waits for staff approval and needs none. A publishable key creates regular bookings only when the rental business lets customers book straight away, and otherwise must send `asRequest: true`. A booking the rental business cannot accept, for example because the items are taken or the pickup falls outside working hours, resolves with `success: false` instead of throwing, so check it before using the booking ids. `reason` says why: `unavailable` (with `unavailableGroups`), `working_hours` or `minimum_duration`.
 
 ```ts
 const result = await requiply.bookings.create({
@@ -114,6 +126,7 @@ const result = await requiply.bookings.create({
   deliveryType: 'pickup',
   paymentType: 'payOnPickup',
   client: { name: 'Olena', email: 'olena@example.com' },
+  customFields: { event_name: 'Wedding' },
 });
 
 if (result.success) {
@@ -123,9 +136,35 @@ if (result.success) {
 }
 ```
 
-`org.info()` returns the organization's `workingHours`, so a booking form can offer valid pickup and return times up front.
+`org.info()` returns the organization's `workingHours` and `holidays`, so a booking form can offer valid pickup and return times up front. Only `pickup` is a supported `deliveryType` for now.
 
-## Hiding products from clients
+Bundles with choice groups let the customer pick a part of the kit. Send the `groupId` of each picked option in `choices`; without it every group takes its default option:
+
+```ts
+const { bundle } = await requiply.bundles.get(bundleId);
+
+await requiply.pricing.quote({
+  startDate: '2026-07-01',
+  endDate: '2026-07-03',
+  items: [],
+  bundles: [{ bundleId: bundle.id, quantity: 1, choices: [bundle.choiceGroups[0].options[1].groupId] }],
+});
+```
+
+Partner (subrental) products are listed like own products. When `unlimited` is true their quantities are not a real count, so show them as available without a number.
+
+## Editing products and units
+
+`inventory.updateGroup()` edits a rental product the way the app's product form does, photos aside: name, description, category, price, pricing tiers, deposit, VAT rate, label, client visibility, subrental terms and custom fields. Reference fields take an id or the exact name. Send `dryRun: true` to see the `changes` and `warnings` without saving:
+
+```ts
+const preview = await requiply.inventory.updateGroup(groupId, { basePrice: 120, dryRun: true });
+console.log(preview.changes, preview.warnings);
+```
+
+`inventory.updateUnit()` edits one unit by id or unit code: its serial number, custom fields, and status (`onMaintenance` opens a maintenance task; `available` returns a lost unit to stock).
+
+### Hiding products from clients
 
 Every rental product carries `visibleToClients`. A hidden product stays bookable by staff, secret keys and bundles, but drops off the client portal, website embed, booking widget and customer assistant. Publishable keys never see it: lists leave it out, and `inventory.getGroup()`, `pricing.quote()` and `bookings.create()` answer `404` when it is picked on its own rather than inside a bundle. Change it from the server with a secret key:
 
@@ -133,9 +172,11 @@ Every rental product carries `visibleToClients`. A hidden product stays bookable
 const { itemGroup } = await requiply.inventory.updateGroup(groupId, { visibleToClients: false });
 ```
 
+Inventory items and item group details also carry `slug`, the name the product goes by on websites, for example in embed placeholders such as `<div class="requiply-button" data-item="slug">`. Look a product up by it with `inventory.list({ slugs: ['festival-tent'] })`.
+
 ## Selling equipment
 
-Organizations with Sales on can sell products alongside rentals. Pass `saleLines` to `pricing.quote()` and `bookings.create()` to sell goods with a booking, or use `sales.create()` with a secret key for a standalone sale. Publishable keys can browse `saleItems` and buy them with a booking only while the organization sells to customers, and never beyond the stock on hand.
+Organizations with Sales on can sell products alongside rentals. Pass `saleLines` to `pricing.quote()` and `bookings.create()` to sell goods with a booking, or use `sales.create()` for a standalone sale. Publishable keys can browse `saleItems` and buy them only while the organization sells to customers: never beyond the stock on hand, and a standalone sale needs a client and a payment method customers may pick.
 
 ```ts
 const { items } = await requiply.saleItems.list({ search: 'gloves' });
@@ -149,7 +190,7 @@ const { sale, payment } = await requiply.sales.create({
 
 ## Errors
 
-Failed requests throw `RequiplyError` with the HTTP `status`, the API `message`, a machine-readable `reason` when the API gives one (for example `out_of_stock` or `selling_disabled`), extra `data` such as `availableQuantity`, and `retryAfter` seconds on rate limits.
+Failed requests throw `RequiplyError` with the HTTP `status`, the API `message`, a machine-readable `reason` when the API gives one (for example `out_of_stock`, `selling_disabled` or `client_contact_required`), extra `data` such as `availableQuantity`, and `retryAfter` seconds on rate limits.
 
 ```ts
 import { RequiplyError } from '@requiply/api-sdk';
@@ -179,11 +220,16 @@ Use `bookings.create()` to send customer rental requests from your website into 
 
 ### Build private rental business tools
 
-Use secret-key methods on the server to manage bookings, clients, reports, inventory status, and organization data for dashboards, portals, and back-office tools.
+Use secret-key methods on the server to manage bookings, clients, reports, inventory status, and organization data for dashboards, portals, and back-office tools. `reports.profit()` and `reports.itemPerformance()` return the same figures as the Analytics page:
+
+```ts
+const { summary, entries } = await requiply.reports.profit({ rankBy: 'profit', limit: 5 });
+const tent = await requiply.reports.itemPerformance({ itemGroupId: tentGroupId, dateFrom: '2026-11-01' });
+```
 
 ## Framework adapters
 
-Keep framework packages thin. A future `@requiply/nuxt` module should inject this client and map runtime config, while a future `@requiply/next` package should provide server-only and publishable-key factories. Endpoint behavior, errors, and contracts should remain owned by this package.
+Using Nuxt? [`@requiply/nuxt`](https://www.npmjs.com/package/@requiply/nuxt) wraps this client: `useRequiply()` with the publishable key in pages, `useRequiplyServer(event)` with the secret key in server routes, plus booking widget components. Framework packages stay thin: endpoint behavior, errors and contracts are owned by this package.
 
 ## FAQ
 
