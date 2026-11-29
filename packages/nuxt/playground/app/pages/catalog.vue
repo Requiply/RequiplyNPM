@@ -1,0 +1,9 @@
+<template>
+  <section>
+    <h1>Catalog</h1>
+    <RequiplyProductList
+      show-search
+      :limit="24"
+    />
+  </section>
+</template>

@@ -1,0 +1,80 @@
+{
+  "name": "@requiply/nuxt",
+  "version": "0.1.0",
+  "description": "Requiply for Nuxt: rental booking components, a cart that checks out in the Requiply booking portal, and the Requiply API on the client and the server",
+  "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://requiply.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Requiply/RequiplyNPM.git",
+    "directory": "packages/nuxt"
+  },
+  "bugs": {
+    "url": "https://github.com/Requiply/RequiplyNPM/issues"
+  },
+  "keywords": [
+    "nuxt",
+    "nuxt-module",
+    "requiply",
+    "rental",
+    "equipment rental",
+    "rental booking",
+    "booking widget",
+    "rental website",
+    "inventory"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    }
+  },
+  "main": "./dist/module.mjs",
+  "typesVersions": {
+    "*": {
+      ".": [
+        "./dist/types.d.mts"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "nuxt-module-build build",
+    "dev": "npm run dev:prepare && nuxt dev playground --port 3008",
+    "dev:build": "nuxt build playground",
+    "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxt prepare playground",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.7.0",
+    "@requiply/api-sdk": "^0.4.0",
+    "defu": "^6.1.4"
+  },
+  "devDependencies": {
+    "@nuxt/eslint-config": "^1.17.0",
+    "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/schema": "^4.7.0",
+    "@nuxt/test-utils": "^4.4.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "nuxt": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.12"
+  }
+}

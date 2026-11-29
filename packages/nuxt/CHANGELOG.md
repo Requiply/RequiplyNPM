@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- Booking widget components: `<RequiplyBookButton>`, `<RequiplyProductCard>`, `<RequiplyProductList>`, `<RequiplyPriceTiers>`, `<RequiplyBundle>`, `<RequiplyDatePicker>`, `<RequiplyCartButton>`, `<RequiplyPortalButton>`, `<RequiplyAccountLinks>` and `<RequiplyCallButton>`, with server-rendered fallback in the default slot. The widget runtime loads from the booking portal, configured by the `requiply.embed` options.
+- `useRequiplyEmbed()`: the visitor's cart as reactive state, plus `addToCart()`, `setDates()`, `openCart()`, `checkout()` and more for your own cart UI.
+- `useRequiply()`: the `@requiply/api-sdk` client with the publishable key, in pages and during SSR.
+- `useRequiplyServer(event)`: the client with the secret key in server routes; the key stays in private runtime config. A secret key put in the publishable slot stops the build and the render.
+- `#requiply` alias for the SDK's types and `RequiplyError`.
+- Customization: `embed.theme` design tokens (`--rq-*` variables, also settable from your own CSS), `embed.messages` for your own wording per language, CSS parts on every widget element (`::part(btn)`), and `embed.css` injected into every widget.
+- Icons: a calendar on the floating cart and `<RequiplyCartButton>`, a plus on "Add to booking" by default (`embed.cartIcon`, `embed.buttonIcon` change them).
+- Widget cards line up out of the box: in the product list and in a site's own grid of `<RequiplyProductCard>`s, images, two-line names, prices and buttons share one level, and product photos no longer show grey bars beside them (booking portal widget runtime from 2026-11-29).
+- `<RequiplyProduct>` and `useRequiplyProduct()`: a product in your own markup, server-rendered from the public catalog, with live availability for the chosen dates, the formatted price, the cart quantity and `add()` / `setQuantity()` once the widgets load. Needs the booking portal's widget runtime from 2026-11-29 or later for tokens, wording, parts and `css`.

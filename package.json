@@ -2,10 +2,14 @@
   "name": "requiply-npm",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "packages/nuxt/playground"
   ],
   "scripts": {
     "build:api-sdk": "npm run build --workspace @requiply/api-sdk",
-    "test:api-sdk": "npm run test --workspace @requiply/api-sdk"
+    "test:api-sdk": "npm run test --workspace @requiply/api-sdk",
+    "build:nuxt": "npm run prepack --workspace @requiply/nuxt",
+    "test:nuxt": "npm run test --workspace @requiply/nuxt",
+    "dev:nuxt": "npm run dev --workspace @requiply/nuxt"
   }
 }
