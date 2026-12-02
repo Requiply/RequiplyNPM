@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- `useRequiplyServer()` runs on every server runtime: Nuxt picks a `nuxt/server` version on Nitro v3 (Nuxt 5, or Nuxt 4.7+ with `nitro` installed) and other server builders, and the Nitro 2 version on `nitropack`, as the Nuxt module server compatibility guide describes. Its `event` parameter now also accepts a `nuxt/server` request event.
+- Runtime config types augment `nuxt/schema`, so `requiply` keys are typed in server code on either Nitro.
+- `@nuxt/kit` ^4.7.1. Tests run on Nitro 2 and Nitro v3.
+
 ## 0.1.0
 
 First release.

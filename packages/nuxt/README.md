@@ -381,6 +381,8 @@ export default defineEventHandler(async (event) => {
 })
 ```
 
+It works on every Nuxt server runtime: Nitro 2 (Nuxt 3 and 4), and Nitro v3 (Nuxt 5, or Nuxt 4.7+ with `nitro` installed) through `nuxt/server`.
+
 Errors are `RequiplyError` (auto-imported in `server/`) with `status`, `reason` and `data`. Types come from `#requiply`:
 
 ```ts

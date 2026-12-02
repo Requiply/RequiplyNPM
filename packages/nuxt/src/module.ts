@@ -92,8 +92,16 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'useRequiplyProduct', from: resolver.resolve('./runtime/app/composables/useRequiplyProduct') },
     ])
 
+    // Nuxt picks the variant the host's server runtime can run: `nuxt/server` (Nuxt 4.6+,
+    // Nuxt 5, Nitro v3, other builders) or Nitro 2 (`nitropack`).
     addServerImports([
-      { name: 'useRequiplyServer', from: resolver.resolve('./runtime/server/utils/requiply') },
+      {
+        name: 'useRequiplyServer',
+        from: {
+          nuxt: resolver.resolve('./runtime/server/utils/requiply'),
+          nitro2: resolver.resolve('./runtime/server/utils/requiply.legacy'),
+        },
+      },
       { name: 'RequiplyError', from: '@requiply/api-sdk' },
     ])
 
@@ -108,7 +116,7 @@ export default defineNuxtModule<ModuleOptions>({
   },
 })
 
-declare module '@nuxt/schema' {
+declare module 'nuxt/schema' {
   interface PublicRuntimeConfig {
     requiply: RequiplyPublicRuntimeConfig
   }
