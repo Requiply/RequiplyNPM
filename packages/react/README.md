@@ -99,13 +99,23 @@ Read products on the server for the HTML (search engines see names and prices) w
 // app/products/[slug]/page.tsx
 import { fetchProducts, RequiplyBookButton, RequiplyPriceTiers } from '@requiply/react'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 
 async function getProduct(slug: string) {
-  'use cache' // Next.js 16: cache the read, or wrap it in <Suspense>
+  'use cache'
   return (await fetchProducts({ org: 'my-rental' }, [slug]))[0] ?? null
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+// Next.js 16: route params are request data, so the part that reads them goes inside <Suspense>.
+export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense fallback={null}>
+      <Product params={params} />
+    </Suspense>
+  )
+}
+
+async function Product({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const product = await getProduct(slug)
   if (!product) notFound()
@@ -122,6 +132,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   )
 }
 ```
+
+The page prerenders its shell and streams the product in. An unknown slug shows Next.js's not-found page with a `noindex` tag; since the response already started streaming, its status stays 200. If you need real 404 status codes, list your slugs with `generateStaticParams` and set `export const dynamicParams = false`.
 
 `<RequiplyProduct>` takes a render function, and functions cannot cross from server to client, so use it (and the hooks) in a `'use client'` component; pass server-read products in as `initial`.
 

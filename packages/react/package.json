@@ -1,6 +1,6 @@
 {
   "name": "@requiply/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Requiply for React and Next.js: rental booking widgets as components, a cart that checks out in the Requiply booking portal, headless product hooks and the Requiply API client",
   "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
   "license": "MIT",

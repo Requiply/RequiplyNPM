@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- README: the Next.js product page example now builds on Next.js 16 (route params read inside `<Suspense>`), with a note on not-found status codes. No code changes.
+
 ## 0.1.0
 
 First release.
