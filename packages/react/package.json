@@ -1,0 +1,73 @@
+{
+  "name": "@requiply/react",
+  "version": "0.1.0",
+  "description": "Requiply for React and Next.js: rental booking widgets as components, a cart that checks out in the Requiply booking portal, headless product hooks and the Requiply API client",
+  "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/Requiply/RequiplyNPM/tree/main/packages/react#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Requiply/RequiplyNPM.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/Requiply/RequiplyNPM/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "test:types": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "requiply",
+    "react",
+    "nextjs",
+    "next.js",
+    "vite",
+    "rental",
+    "rental booking",
+    "equipment rental",
+    "rental website",
+    "booking widget",
+    "availability calendar",
+    "booking cart",
+    "inventory"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "dependencies": {
+    "@requiply/api-sdk": "^0.4.0",
+    "@requiply/embed": "^0.1.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "@requiply/embed",
+  "version": "0.1.0",
+  "description": "Framework-agnostic core of the Requiply booking widgets: script options, theme tokens, placeholders, the cart store and catalog reads, shared by @requiply/react and @requiply/nuxt",
+  "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://requiply.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Requiply/RequiplyNPM.git",
+    "directory": "packages/embed"
+  },
+  "bugs": {
+    "url": "https://github.com/Requiply/RequiplyNPM/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "requiply",
+    "rental",
+    "rental booking",
+    "booking widget",
+    "equipment rental"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
