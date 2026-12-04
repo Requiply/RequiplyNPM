@@ -542,6 +542,14 @@ export interface PublicV1QuoteLineSaleItem {
   stockAfter: number;
 }
 
+/** A quoted total split into net, VAT and gross, overall and per VAT rate. */
+export interface PricingQuoteVat {
+  net: number;
+  vat: number;
+  gross: number;
+  rates: { id: string; name: string; percent: number; net: number; vat: number; gross: number }[];
+}
+
 export interface PricingQuoteResponse {
   currency: string;
   itemsSubtotal: number;
@@ -554,8 +562,16 @@ export interface PricingQuoteResponse {
   adjustment: BookingAdjustment | null;
   /** Signed money effect of a `percent` or `amount` adjustment; 0 for `units`. */
   adjustmentAmount: number;
-  /** Includes `saleSubtotal`. */
+  /** Includes `saleSubtotal`; before VAT charged on top and before the deposit. */
   total: number;
+  /** VAT of `total` split by rate; null when the organization charges no VAT. `vat.gross` is the total with VAT. */
+  vat: PricingQuoteVat | null;
+  /** Refundable deposit the booking will hold. */
+  depositAmount: number;
+  /** Whether the deposit is collected with the booking payment (otherwise staff take it separately). */
+  depositInPayments: boolean;
+  /** What the client pays: `total`, plus VAT charged on top, plus the deposit when it is collected with the payment. */
+  chargeAmount: number;
   lineItems: PublicV1QuoteLineItem[];
   lineServices: PublicV1QuoteLineService[];
   /** Net total of the sold items; already inside `total`, never discounted. */
