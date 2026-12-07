@@ -40,6 +40,8 @@ import type {
   PricingQuoteResponse,
   ProfitReportParams,
   ProfitReportResponse,
+  RevenueBreakdownReportParams,
+  RevenueBreakdownReportResponse,
   QueryValue,
   RequiplyClientOptions,
   RequiplyErrorReason,
@@ -316,6 +318,19 @@ export class RequiplyClient {
     /** Revenue, expenses and profit per product, service and subrental, as the Analytics page counts them. */
     profit: (params: ProfitReportParams = {}, options?: RequiplyRequestOptions) =>
       this.request<ProfitReportResponse>('/reports/profit', { query: params, options }),
+    /**
+     * The profit report's revenue split per product, service and subrental, for only the
+     * bookings an RQL `where` picks, grouped by one booking key such as `startDate.isWeekend`.
+     */
+    revenueBreakdown: ({ where, groupBy, ...params }: RevenueBreakdownReportParams = {}, options?: RequiplyRequestOptions) =>
+      this.request<RevenueBreakdownReportResponse>('/reports/revenue-breakdown', {
+        query: {
+          ...params,
+          ...(where !== undefined ? { where: JSON.stringify(where) } : {}),
+          ...(groupBy !== undefined ? { groupBy: typeof groupBy === 'string' ? groupBy : JSON.stringify(groupBy) } : {}),
+        },
+        options,
+      }),
     /** One product's figures, series, units, clients and bookings, as the Analytics page item view shows them. */
     itemPerformance: (params: ItemPerformanceReportParams, options?: RequiplyRequestOptions) =>
       this.request<ItemPerformanceReportResponse>('/reports/item-performance', { query: params, options }),

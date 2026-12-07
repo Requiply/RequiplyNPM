@@ -1370,6 +1370,8 @@ export interface PipelineReportResponse {
 
 export type ProfitRankBy = 'revenue' | 'profit' | 'rentals' | 'utilization';
 
+export type ProfitEntryType = 'item' | 'service' | 'subrental';
+
 export interface ProfitReportParams {
   /** `YYYY-MM-DD` in the organization's timezone, included. Defaults to 29 days before `dateTo`. */
   dateFrom?: string;
@@ -1379,13 +1381,17 @@ export interface ProfitReportParams {
   rankBy?: ProfitRankBy;
   /** 1-100. Defaults to 10. */
   limit?: number;
+  /** Only rows of this type, ranked among themselves: `service` lists add-on services only. */
+  type?: ProfitEntryType;
   /** Only this product's rows (its own units and its subrentals), whatever their rank. */
   itemGroupId?: string;
+  /** Only this service's row, whatever its rank. */
+  serviceId?: string;
 }
 
 /** One product, service or subrental of the profit report, as the Analytics page shows it. */
 export interface PublicV1ProfitEntry {
-  type: 'item' | 'service' | 'subrental';
+  type: ProfitEntryType;
   /** Item group id, service id, or for a subrental its product's item group id. */
   id: string;
   /** Set for products and subrentals of a catalog product. */
@@ -1408,6 +1414,11 @@ export interface ProfitReportResponse {
   dateFrom: string;
   dateTo: string;
   rankBy: ProfitRankBy;
+  /** The `type` filter, when one was passed. */
+  type?: ProfitEntryType;
+  /** Rows that pass the type, itemGroupId and serviceId filters, before `limit`. */
+  matched: number;
+  /** The whole period, whatever the filters. */
   summary: {
     revenue: number;
     expenses: number;
@@ -1416,6 +1427,66 @@ export interface ProfitReportResponse {
     previousPeriod: { dateFrom: string; dateTo: string; revenue: number; expenses: number; profit: number };
   };
   entries: PublicV1ProfitEntry[];
+}
+
+/** An RQL condition tree over bookings, as the MCP objects_query tool takes it. */
+export type RqlWhere =
+  | { all: RqlWhere[] }
+  | { any: RqlWhere[] }
+  | { field: string; op: string; value?: string | number | boolean | null | Array<string | number | boolean> };
+
+export interface RevenueBreakdownReportParams {
+  /** `YYYY-MM-DD` in the organization's timezone, included; bookings count in the period they end. Defaults to 29 days before `dateTo`. */
+  dateFrom?: string;
+  /** `YYYY-MM-DD` in the organization's timezone, included. Defaults to today there. */
+  dateTo?: string;
+  /** Only the bookings this picks, e.g. `{ field: 'services.name', op: 'contains', value: 'taxi' }`. */
+  where?: RqlWhere;
+  /** One booking key with one value per booking: `'startDate.isWeekend'`, `'status'`, `{ field: 'endDate', bucket: 'month' }`. */
+  groupBy?: string | { field: string; bucket?: 'day' | 'week' | 'month' | 'year' };
+  /** Only rows of this type. */
+  type?: ProfitEntryType;
+  /** Rows per group, 1-100. Defaults to 20. */
+  limit?: number;
+}
+
+export interface RevenueBreakdownRow {
+  type: ProfitEntryType;
+  /** Item group id, service id, or for a subrental its product's item group id (`custom:<name>` without one). */
+  id: string;
+  itemGroupId: string | null;
+  name: string | null;
+  categoryName: string | null;
+  /** Units booked; bookings it was on for a service. */
+  rentals: number;
+  /** Its share of the bookings' stored totals, as the Analytics page splits them. */
+  revenue: number;
+}
+
+export interface RevenueBreakdownGroup {
+  /** The key's value; null for bookings without one, or every booking without `groupBy`. */
+  key: string | number | boolean | null;
+  bookings: number;
+  /** Stored totals of the group's bookings. */
+  revenue: number;
+  /** Revenue of the group's rows of the requested type, before `limit`. */
+  rowsRevenue: number;
+  /** Units booked (bookings, for services) over those rows, before `limit`. */
+  rowsRentals: number;
+  /** Rows of the requested type, before `limit`. */
+  matched: number;
+  entries: RevenueBreakdownRow[];
+}
+
+export interface RevenueBreakdownReportResponse {
+  currency: string;
+  dateFrom: string;
+  dateTo: string;
+  /** The key's name (`startDate.isWeekend`, `endDate:month`), or null. */
+  groupBy: string | null;
+  type?: ProfitEntryType;
+  totals: { bookings: number; revenue: number; rowsRevenue: number };
+  groups: RevenueBreakdownGroup[];
 }
 
 export interface ItemPerformanceReportParams {

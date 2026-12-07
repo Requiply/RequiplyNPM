@@ -205,6 +205,23 @@ describe('RequiplyClient', () => {
     ]);
   });
 
+  it('sends the revenue breakdown filter and key as JSON', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({}));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    await client.reports.revenueBreakdown({ type: 'service', groupBy: 'startDate.isWeekend', where: { field: 'services.name', op: 'contains', value: 'taxi' } });
+    await client.reports.revenueBreakdown({ groupBy: { field: 'endDate', bucket: 'month' } });
+
+    const urls = fetcher.mock.calls.map(([url]) => new URL(String(url)));
+    expect(urls[0]!.pathname).toBe('/api/public/v1/reports/revenue-breakdown');
+    expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
+      type: 'service',
+      groupBy: 'startDate.isWeekend',
+      where: '{"field":"services.name","op":"contains","value":"taxi"}',
+    });
+    expect(urls[1]!.searchParams.get('groupBy')).toBe('{"field":"endDate","bucket":"month"}');
+  });
+
   it('sends bundle choices and booking custom fields', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({ success: true, reservationId: 1, reservationOrgId: 1, totalCost: 10, currency: 'UAH', isRequest: true }));
     const client = new RequiplyClient({ apiKey: 'rq_pk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
