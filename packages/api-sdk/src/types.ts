@@ -45,6 +45,8 @@ export type RequiplyErrorReason =
   | 'custom_fields_required'
   | 'invalid_inventory_edit'
   | 'record_not_found'
+  | 'invalid_location'
+  | 'no_location_supplies'
   | (string & {});
 
 export type PaymentMethod = 'payOnPickup' | 'monobank' | 'liqpay' | 'wayforpay' | 'stripe';
@@ -138,6 +140,14 @@ export interface PublicV1InventoryItem {
   pricingTiers: PublicV1PricingTier[];
   /** False when the product is hidden from clients. Publishable keys only ever get `true`. */
   visibleToClients: boolean;
+  /**
+   * Multi-location businesses only (absent otherwise): every pickup location's number by
+   * location id, free for the requested dates or units held there without dates; null for a
+   * partner product. `totalQuantity` and `availableQuantity` are then the chosen location's,
+   * or for `'any'` the most ONE location has: stock never adds up across locations, since one
+   * location supplies a booking.
+   */
+  availableByLocation?: Record<string, number> | null;
 }
 
 export interface InventoryListParams {
@@ -154,6 +164,12 @@ export interface InventoryListParams {
   /** 1-100. Defaults to 25. */
   limit?: number;
   cursor?: string;
+  /**
+   * Multi-location businesses (Scale with several locations): the pickup location to count
+   * stock at, an id from `org.info()` `locations` with `isPickup`, or `'any'` / omitted for
+   * the best single location. Ignored by every other business.
+   */
+  locationId?: string;
 }
 
 export interface InventoryListResponse {
@@ -191,6 +207,12 @@ export interface PublicV1ItemGroupDetail {
   pricingTiers: PublicV1PricingTier[];
   /** False when the product is hidden from clients. A publishable key gets a 404 for such a group instead. */
   visibleToClients: boolean;
+  /**
+   * Multi-location businesses only (absent otherwise): units held at each pickup location by
+   * location id; null for a partner product. `totalQuantity` is then the chosen location's,
+   * or the most one location holds.
+   */
+  availableByLocation?: Record<string, number> | null;
   /** Bookable bundles containing this group; empty when the organization offers none to this key. */
   bundles: Array<{
     id: string;
@@ -203,6 +225,15 @@ export interface PublicV1ItemGroupDetail {
 
 export interface ItemGroupResponse {
   itemGroup: PublicV1ItemGroupDetail;
+}
+
+export interface ItemGroupParams {
+  /**
+   * Multi-location businesses (Scale with several locations): the pickup location to count
+   * stock at, an id from `org.info()` `locations` with `isPickup`, or `'any'` / omitted for
+   * the best single location. Ignored by every other business.
+   */
+  locationId?: string;
 }
 
 /** A record a product points at. */
@@ -320,6 +351,12 @@ export interface AvailabilityCalendarInput {
   endDate: string;
   /** Up to 200 item group ids. Omit for every group. */
   groupIds?: string[];
+  /**
+   * Multi-location businesses (Scale with several locations): the pickup location to count
+   * stock at, an id from `org.info()` `locations` with `isPickup`, or `'any'` / omitted for
+   * the best single location. Ignored by every other business.
+   */
+  locationId?: string;
 }
 
 /**
@@ -341,6 +378,11 @@ export interface PublicV1CalendarDay {
   reservedQuantity: number;
   /** `fully-reserved` when no unit is free at some moment of the day, otherwise `partly-reserved`. */
   availabilityStatus: string | null;
+  /**
+   * Multi-location businesses only: the pickup location the numbers are counted at (the chosen
+   * one, or for `'any'` the one with the most free units that day).
+   */
+  locationId?: string;
 }
 
 export interface AvailabilityCalendarResponse {
@@ -354,6 +396,12 @@ export interface AvailabilityItemsInput {
   /** 1-100. Defaults to 25. */
   limit?: number;
   cursor?: string;
+  /**
+   * Multi-location businesses (Scale with several locations): the pickup location to count
+   * stock at, an id from `org.info()` `locations` with `isPickup`, or `'any'` / omitted for
+   * the best single location. Ignored by every other business.
+   */
+  locationId?: string;
 }
 
 export interface AvailabilityItemsResponse {
@@ -456,12 +504,24 @@ export interface PublicV1Bundle {
   availableQuantity: number | null;
   /** Whole sets the fixed components alone allow; null without dates or when nothing limits them. */
   fixedAvailableQuantity: number | null;
+  /**
+   * Multi-location businesses with dates only (absent otherwise): whole sets of the default
+   * configuration each pickup location can supply on its own, by location id (null when
+   * nothing limits it there).
+   */
+  availableByLocation?: Record<string, number | null>;
 }
 
 export interface BundlesListParams {
   /** Pass with `endDate` to get availability for the period. */
   startDate?: string;
   endDate?: string;
+  /**
+   * Multi-location businesses (Scale with several locations): the pickup location to count
+   * stock at, an id from `org.info()` `locations` with `isPickup`, or `'any'` / omitted for
+   * the best single location. Ignored by every other business.
+   */
+  locationId?: string;
 }
 
 export interface BundlesListResponse {
@@ -512,6 +572,42 @@ export interface PricingQuoteInput {
    * customers and cannot buy beyond the stock on hand.
    */
   saleLines?: SaleLineInput[];
+  /**
+   * Multi-location businesses: the pickup location to check (quote) or book at, an id from
+   * `org.info()` `locations` with `isPickup`, or `'any'` / omitted for a location that can
+   * supply the whole booking (the default pickup location first). A quote then reports
+   * `locationSupply`; a booking no location can supply answers `409` with reason
+   * `no_location_supplies` and `error.data.locations`. Ignored by every other business;
+   * prices never depend on it.
+   */
+  locationId?: string;
+}
+
+/** A product a pickup location cannot fully supply for a booking's dates. */
+export interface PublicV1LocationShortage {
+  groupId: string;
+  name: string;
+  requested: number;
+  /** Units free there for the dates, never below zero. */
+  available: number;
+}
+
+/**
+ * Which pickup locations of a multi-location business can supply a whole booking (items plus
+ * bundle components). A booking is picked up at one location that has all of it.
+ */
+export interface PublicV1LocationSupply {
+  /**
+   * Where the booking goes: the requested location when it supplies everything; for `'any'`,
+   * the default pickup location when it can, else the first that can. Null when none can.
+   */
+  chosenLocationId: string | null;
+  locations: Array<{
+    locationId: string;
+    name: string;
+    supplies: boolean;
+    shortages: PublicV1LocationShortage[];
+  }>;
 }
 
 export interface PublicV1QuoteLineItem {
@@ -581,6 +677,8 @@ export interface PricingQuoteResponse {
   bundleDiscountAmount: number;
   /** Each bundle priced for the period. `lineItems` hold the merged quantities. */
   lineBundles: PublicV1QuoteLineBundle[];
+  /** Multi-location businesses only (absent otherwise): which pickup locations can supply the booking. */
+  locationSupply?: PublicV1LocationSupply;
 }
 
 interface BookingCreateFields extends PricingQuoteInput {
@@ -641,6 +739,10 @@ export interface BookingCreated {
   paymentUrl?: string;
   paymentRedirect?: PaymentRedirect;
   isRequest: boolean;
+  /** Multi-location businesses only: the pickup location the booking was made at. */
+  locationId?: string;
+  /** Multi-location businesses only: that location's name. */
+  locationName?: string;
 }
 
 export interface BookingRefused {
@@ -709,6 +811,10 @@ export interface PublicV1BookingListItem {
   clientEmail: string | null;
   clientPhone: string | null;
   totalCost: number | null;
+  /** Multi-location businesses only: the booking's pickup location. */
+  locationId?: string | null;
+  /** Multi-location businesses only: that location's name. */
+  locationName?: string | null;
 }
 
 export interface BookingListResponse {
@@ -776,6 +882,10 @@ export interface PublicV1BookingDetail {
   saleItems: PublicV1SaleLine[];
   /** The booking's sale record; null in the same cases `saleItems` is empty. */
   saleId: string | null;
+  /** Multi-location businesses only: the booking's pickup location. */
+  locationId?: string | null;
+  /** Multi-location businesses only: that location's name. */
+  locationName?: string | null;
 }
 
 export interface BookingDetailResponse {
@@ -863,7 +973,16 @@ export interface PublicV1Location {
   country: string;
   street: string | null;
   addressLine: string | null;
+  /**
+   * Multi-location businesses: the default pickup location (where a booking goes when no
+   * location is chosen). Every other business: whether it is the pickup location.
+   */
   isDefault: boolean;
+  /**
+   * Multi-location businesses only: clients can pick up and return here, so its id can be
+   * passed as `locationId`. Archived locations are not listed for them.
+   */
+  isPickup?: boolean;
 }
 
 export interface OrgInfoResponse {

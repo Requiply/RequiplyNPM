@@ -23,6 +23,7 @@ import type {
   InventoryListResponse,
   InventoryStatusParams,
   InventoryStatusResponse,
+  ItemGroupParams,
   ItemGroupResponse,
   ItemPerformanceReportParams,
   ItemPerformanceReportResponse,
@@ -168,8 +169,9 @@ export class RequiplyClient {
         },
         options,
       }),
-    getGroup: (groupId: string, options?: RequiplyRequestOptions) =>
-      this.request<ItemGroupResponse>(`/inventory/groups/${encodeURIComponent(groupId)}`, { options }),
+    /** One product. Multi-location businesses: pass `params.locationId` to count units at one pickup location. */
+    getGroup: (groupId: string, options?: RequiplyRequestOptions, params: ItemGroupParams = {}) =>
+      this.request<ItemGroupResponse>(`/inventory/groups/${encodeURIComponent(groupId)}`, { query: params, options }),
     /**
      * Edits a rental product the way the app's product form does (photos aside):
      * name, description, category, prices, deposit, VAT rate, label, client

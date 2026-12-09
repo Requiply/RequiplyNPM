@@ -304,6 +304,31 @@ describe('RequiplyClient', () => {
     });
   });
 
+  it('sends a pickup location and reads why no location can supply a booking', async () => {
+    const locations = [{ locationId: 'kyiv', name: 'Kyiv', supplies: false, shortages: [{ groupId: 'tent', name: 'Tent', requested: 2, available: 1 }] }];
+    const fetcher = vi.fn<typeof fetch>(async (input) => (String(input).includes('/inventory/groups/')
+      ? jsonResponse({ itemGroup: { id: 'tent', totalQuantity: 1, availableByLocation: { kyiv: 1 } } })
+      : jsonResponse(
+        { statusCode: 409, message: 'No single pickup location can supply the whole booking', data: { code: 'no_location_supplies', locationId: null, locations } },
+        { status: 409 },
+      )));
+    const client = new RequiplyClient({ apiKey: 'rq_sk_live_test', baseUrl: 'https://example.com', fetch: fetcher });
+
+    const { itemGroup } = await client.inventory.getGroup('tent', undefined, { locationId: 'kyiv' });
+    expect(String(fetcher.mock.calls[0]![0])).toBe('https://example.com/api/public/v1/inventory/groups/tent?locationId=kyiv');
+    expect(itemGroup.availableByLocation).toEqual({ kyiv: 1 });
+
+    await expect(client.bookings.create({
+      startDate: '2027-02-02T10:00:00',
+      endDate: '2027-02-03T18:00:00',
+      items: [{ groupId: 'tent', quantity: 2 }],
+      deliveryType: 'pickup',
+      asRequest: true,
+      locationId: 'any',
+    })).rejects.toMatchObject({ status: 409, reason: 'no_location_supplies', data: { locations } });
+    expect(JSON.parse(String(fetcher.mock.calls[1]![1]?.body))).toMatchObject({ locationId: 'any' });
+  });
+
   it('resolves a refused booking without throwing', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => jsonResponse({
       success: false,

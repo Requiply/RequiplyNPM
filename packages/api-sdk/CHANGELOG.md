@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+### Added
+
+- Several pickup locations: `locationId` on `inventory.list()`, `inventory.getGroup()` (new third argument `params`), `availability.items()`, `availability.calendar()`, `bundles.list()`, `bundles.get()`, `pricing.quote()` and `bookings.create()`, for rental businesses on Scale with several locations. Every other business ignores it.
+- `availableByLocation` on inventory items, item group details and bundles, `locationId` on calendar days, `locationSupply` on quotes, `locationId` and `locationName` on created bookings, booking lists and booking details (multi-location businesses only).
+- `isPickup` on `org.info()` and `org.summary()` locations; for multi-location businesses `isDefault` is the default pickup location and archived locations are left out.
+- `RequiplyErrorReason` values `invalid_location` and `no_location_supplies` (a `409` with `data.locations`, each location's shortages).
+
 ## 0.4.0
 
 Brings the SDK in line with the Requiply public API v1 as of 2026-11-29.

@@ -153,6 +153,27 @@ await requiply.pricing.quote({
 
 Partner (subrental) products are listed like own products. When `unlimited` is true their quantities are not a real count, so show them as available without a number.
 
+## Several pickup locations
+
+A rental business on the Scale plan with several locations counts stock per pickup location, and a booking is picked up and returned at ONE location that can supply all of it. `org.info()` lists its locations with `isPickup` and `isDefault` (the default pickup location). Pass `locationId` to `inventory.list()`, `inventory.getGroup()`, `availability.items()`, `availability.calendar()`, `bundles.list()`, `bundles.get()`, `pricing.quote()` and `bookings.create()`; leave it out (or send `'any'`) to let any one location count. Quantities are then the chosen location's, or the most one location has, never a sum across locations, and `availableByLocation` gives every location's number. Every other business ignores `locationId` and gets the same answers as before.
+
+```ts
+const { locations } = await requiply.org.info();
+const pickup = locations.filter((location) => location.isPickup);
+
+const quote = await requiply.pricing.quote({ startDate, endDate, items, locationId: 'any' });
+console.log(quote.locationSupply?.chosenLocationId); // where it would be booked
+
+try {
+  const booking = await requiply.bookings.create({ startDate, endDate, items, deliveryType: 'pickup', asRequest: true, locationId: pickup[0].id });
+  if (booking.success) console.log('Booked at', booking.locationName);
+} catch (error) {
+  if (error instanceof RequiplyError && error.reason === 'no_location_supplies') {
+    console.log(error.data?.locations); // each location with the products it is short of
+  }
+}
+```
+
 ## Editing products and units
 
 `inventory.updateGroup()` edits a rental product the way the app's product form does, photos aside: name, description, category, price, pricing tiers, deposit, VAT rate, label, client visibility, subrental terms and custom fields. Reference fields take an id or the exact name. Send `dryRun: true` to see the `changes` and `warnings` without saving:
