@@ -38,6 +38,7 @@ export function embedScriptAttributes(config: RequiplyConfig, embed: RequiplyEmb
     'data-cart-position': embed.cartPosition,
     'data-currency-display': embed.currencyDisplay,
     'data-start-from': embed.startFrom,
+    'data-location': embed.location?.trim() || undefined,
     'data-phones': embed.phones?.length ? JSON.stringify(embed.phones) : undefined,
     'data-call': embed.callButton,
     'data-call-float': embed.callFloating,

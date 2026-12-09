@@ -4,7 +4,7 @@ export { RequiplyScript } from './script.js'
 export type { RequiplyScriptProps } from './script.js'
 export {
   RequiplyAccountLinks, RequiplyBookButton, RequiplyBundle, RequiplyCallButton, RequiplyCartButton,
-  RequiplyDatePicker, RequiplyPortalButton, RequiplyPriceTiers, RequiplyProductCard, RequiplyProductList,
+  RequiplyDatePicker, RequiplyLocation, RequiplyPortalButton, RequiplyPriceTiers, RequiplyProductCard, RequiplyProductList,
 } from './components.js'
 export type { PlaceholderBaseProps } from './components.js'
 export { useEmbedSnapshot, useRequiply, useRequiplyCart } from './hooks.js'

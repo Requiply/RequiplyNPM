@@ -34,6 +34,7 @@ describe('embedScriptAttributes', () => {
       callHours: false,
       phones: ['+380441234567'],
       iconStyle: 'filled',
+      location: 'kyiv',
     })).toMatchObject({
       'data-locale': 'uk',
       'data-corners': 'rounded',
@@ -44,6 +45,7 @@ describe('embedScriptAttributes', () => {
       'data-call-hours': 'false',
       'data-phones': '["+380441234567"]',
       'data-icon-style': 'filled',
+      'data-location': 'kyiv',
     })
   })
 })

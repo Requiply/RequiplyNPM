@@ -153,6 +153,9 @@ Each renders an element that the widget runtime fills in a shadow root, so your 
 | `<RequiplyPortalButton>` | "Book online": checkout with the cart, or the booking page | `label`, `ghost` |
 | `<RequiplyAccountLinks>` | "Sign in" and "Register", or the customer's initials | `loginLabel`, `registerLabel`, `hideRegister`, `showName` |
 | `<RequiplyCallButton>` | Opens the call window with your numbers and hours | `label`, `iconOnly` |
+| `<RequiplyLocation>` | "Any location" or one pickup location, for a business with several; nothing for a business with one | `location` (id, name, city or `any`), `hidden` |
+
+A business with several pickup locations also gets the location choice next to `<RequiplyDatePicker>`, in the date picker and in the cart. Availability is counted at the chosen location and the checkout books there. `embed={{ location: 'kyiv' }}` starts every page at one location; `<RequiplyLocation location="kyiv" hidden />` does it for one page.
 
 ```tsx
 <RequiplyProductList showSearch limit={24} />

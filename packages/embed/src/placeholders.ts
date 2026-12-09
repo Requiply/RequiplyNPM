@@ -13,6 +13,7 @@ export const PLACEHOLDERS = {
   portalButton: { className: 'requiply-portal-button', tag: 'span' },
   accountLinks: { className: 'requiply-account-links', tag: 'span' },
   callButton: { className: 'requiply-call-button', tag: 'span' },
+  location: { className: 'requiply-location', tag: 'div' },
 } as const
 
 export type PlaceholderKind = keyof typeof PLACEHOLDERS
@@ -49,6 +50,8 @@ export interface PlaceholderProps {
   portalButton: { label?: string, ghost?: boolean }
   accountLinks: { loginLabel?: string, registerLabel?: string, hideRegister?: boolean, showName?: boolean }
   callButton: { label?: string, iconOnly?: boolean }
+  /** `location` picks that pickup location on this page (id, name, city or `any`); `hidden` picks it without showing the choice. */
+  location: { location?: string, hidden?: boolean }
 }
 
 /** The `data-*` attributes of a placeholder for its props. */
@@ -65,6 +68,7 @@ export function placeholderAttributes<K extends PlaceholderKind>(kind: K, props:
     case 'portalButton': return dataAttributes({ label: p.label as string, style: p.ghost ? 'ghost' : undefined })
     case 'accountLinks': return dataAttributes({ loginLabel: p.loginLabel as string, registerLabel: p.registerLabel as string, hideRegister: flag(p.hideRegister), showName: flag(p.showName) })
     case 'callButton': return dataAttributes({ label: p.label as string, style: p.iconOnly ? 'icon' : undefined })
+    case 'location': return dataAttributes({ location: p.location as string, hidden: flag(p.hidden) })
     default: return {}
   }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- `<RequiplyLocation>` and the `location` embed option: for a business with several pickup locations, the widgets offer "Any location" or one location next to the dates, count availability there and book there. `embed={{ location: 'kyiv' }}` starts at one location; `<RequiplyLocation location="kyiv" hidden />` does it for one page. Nothing changes for a business with one location.
+- `RequiplyProductData.byLocation`: units per pickup location on those businesses.
+- Needs `@requiply/embed` ^0.2.0 and the booking portal widget runtime from 2026-12-09.
+
 ## 0.1.1
 
 - README: the Next.js product page example now builds on Next.js 16 (route params read inside `<Suspense>`), with a note on not-found status codes. No code changes.

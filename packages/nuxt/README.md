@@ -247,6 +247,21 @@ Opens the call window with your phone numbers (`embed.phones`, else the business
 | `label` | `string` | Button text. |
 | `iconOnly` | `boolean` | The phone icon alone. |
 
+### `<RequiplyLocation>`
+
+For a business with several pickup locations: "Any location" (the default) or one location. Availability, the calendar and kits are counted there, and the checkout books there. The same choice also shows next to `<RequiplyDatePicker>`, in the date picker and in the cart. Renders nothing for a business with one location.
+
+```vue
+<RequiplyLocation />
+<!-- A page per location: start this page at Kyiv without showing the choice -->
+<RequiplyLocation location="kyiv" hidden />
+```
+
+| Prop | Type | |
+| --- | --- | --- |
+| `location` | `string` | Picks this location on the page: its id, name or city (`kyiv`), or `any`. |
+| `hidden` | `boolean` | Picks `location` without showing the choice. |
+
 ### `<RequiplyProduct>`: your own markup
 
 Renders nothing itself: it hands its slot the product and the cart actions, and the widgets keep handling dates, the cart drawer and checkout. The product is server-rendered from the public catalog (all `<RequiplyProduct>` of a page in one request); availability for the chosen dates, the formatted price and the cart quantity arrive once the widgets load.
@@ -574,6 +589,7 @@ export default defineNuxtConfig({
 | `cartPosition` | `right`, `left` | `right` |
 | `currencyDisplay` | `symbol`, `code` | `symbol` |
 | `startFrom` | `items`, `dates` | the business's booking setting |
+| `location` | pickup location id, name or city, `any` | `any` (several pickup locations only) |
 | `returnUrl`, `siteUrl` | URL | the page booked from, the site origin |
 | `phones` | `string[]` or `{ number, label }[]` | the business's phone |
 | `callButton` | `off`, `icon`, `label` | `off` |
@@ -609,6 +625,7 @@ The components are the [Requiply WordPress plugin](https://wordpress.org/plugins
 | `[requiply_datepicker]` | `<RequiplyDatePicker />` |
 | `[requiply_cart_button]` | `<RequiplyCartButton />` |
 | `[requiply_account_links]` | `<RequiplyAccountLinks />` |
+| `[requiply_location location="kyiv"]` | `<RequiplyLocation location="kyiv" />` |
 
 ## Building with an AI coding agent
 

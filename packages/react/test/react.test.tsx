@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { EmbedRuntime, RequiplyProduct as ProductData } from '@requiply/embed'
 import {
-  RequiplyBookButton, RequiplyCartButton, RequiplyDatePicker, RequiplyPortalButton, RequiplyProduct,
+  RequiplyBookButton, RequiplyCartButton, RequiplyDatePicker, RequiplyLocation, RequiplyPortalButton, RequiplyProduct,
   RequiplyProductList, RequiplyProvider, RequiplyScript, useRequiplyCart,
 } from '../src/index'
 
@@ -39,6 +39,7 @@ describe('server rendering', () => {
         <RequiplyBookButton item="festival-tent" call="label"><a href="https://portal.requiply.com/demo-rental">From $90 / day</a></RequiplyBookButton>
         <RequiplyProductList showSearch limit={6} kind="all" className="catalog" />
         <RequiplyDatePicker />
+        <RequiplyLocation location="kyiv" />
         <RequiplyCartButton label="Booking" />
         <RequiplyPortalButton ghost />
       </RequiplyProvider>,
@@ -47,13 +48,15 @@ describe('server rendering', () => {
     expect(html).toContain('<div class="requiply-button" data-item="festival-tent" data-call="label"><a href="https://portal.requiply.com/demo-rental">From $90 / day</a></div>')
     expect(html).toContain('<div class="requiply-list catalog" data-limit="6" data-show-search="true" data-kind="all"></div>')
     expect(html).toContain('<div class="requiply-datepicker"></div>')
+    expect(html).toContain('<div class="requiply-location" data-location="kyiv"></div>')
     expect(html).toContain('<span class="requiply-cart-button" data-label="Booking"></span>')
     expect(html).toContain('<span class="requiply-portal-button" data-style="ghost"></span>')
     expect(html).not.toContain('<script')
   })
 
   it('renders the script tag for a server-rendered head', () => {
-    const html = renderToString(<RequiplyScript org="demo-rental" embed={{ floatingCart: false }} />)
+    const html = renderToString(<RequiplyScript org="demo-rental" embed={{ floatingCart: false, location: 'kyiv' }} />)
+    expect(html).toContain('data-location="kyiv"')
     expect(html).toContain('src="https://portal.requiply.com/embed/v1/requiply-embed.js"')
     expect(html).toMatch(/data-org="demo-rental".*data-api="https:\/\/api.requiply.com".*data-cart="false".*data-cart-icon="calendar".*data-button-icon="plus"/)
   })

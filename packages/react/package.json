@@ -1,6 +1,6 @@
 {
   "name": "@requiply/react",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Requiply for React and Next.js: rental booking widgets as components, a cart that checks out in the Requiply booking portal, headless product hooks and the Requiply API client",
   "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
   "license": "MIT",
@@ -58,7 +58,7 @@
   },
   "dependencies": {
     "@requiply/api-sdk": "^0.4.0",
-    "@requiply/embed": "^0.1.0"
+    "@requiply/embed": "^0.2.0"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",

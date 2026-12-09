@@ -1,6 +1,6 @@
 {
   "name": "@requiply/nuxt",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Requiply for Nuxt: rental booking components, a cart that checks out in the Requiply booking portal, and the Requiply API on the client and the server",
   "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
   "license": "MIT",

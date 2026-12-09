@@ -80,6 +80,13 @@ export interface RequiplyEmbedOptions {
   currencyDisplay?: 'symbol' | 'code'
   /** Whether visitors pick products or dates first; defaults to the organization's booking setting. */
   startFrom?: 'items' | 'dates'
+  /**
+   * Pickup location the widgets start at, for a business with several pickup locations: its
+   * id, name or city (`kyiv`), or `any` (the default, every location). Visitors can still pick
+   * another one next to the dates; sites with a page per location set it per page. Ignored
+   * for a business with one location.
+   */
+  location?: string
   /** Where the portal's confirmation page sends visitors back to. Defaults to the page they booked from. */
   returnUrl?: string
   /** The website home the portal header logo leads back to. Defaults to the site origin. */
@@ -148,6 +155,12 @@ export interface RequiplyProduct {
   availableQuantity: number | null
   /** A partner product with no cap: any quantity can be booked; do not show the counts. */
   unlimited?: boolean
+  /**
+   * Businesses with several pickup locations only: units per pickup location id, free for the
+   * chosen dates or held there before dates are chosen. `availableQuantity` is then the most a
+   * single location has. Null for partner products.
+   */
+  byLocation?: Record<string, number> | null
   /** Discounts by rental length: from `fromUnit` units on, `amount` percent of the base price (90 is 10% off). */
   pricingTiers: Array<{ fromUnit: number, toUnit: number | null, amount: number }>
   /** Filterable product properties. */

@@ -56,3 +56,9 @@ export const RequiplyPortalButton = definePlaceholder('portalButton', 'RequiplyP
 export const RequiplyAccountLinks = definePlaceholder('accountLinks', 'RequiplyAccountLinks')
 /** Opens the call window with the phone numbers and working hours. */
 export const RequiplyCallButton = definePlaceholder('callButton', 'RequiplyCallButton')
+/**
+ * The pickup location choice ("Any location" or one location) of a business with several
+ * pickup locations; renders nothing for a business with one. `location` picks one on this
+ * page (id, name, city or `any`), `hidden` picks it without showing the choice.
+ */
+export const RequiplyLocation = definePlaceholder('location', 'RequiplyLocation')

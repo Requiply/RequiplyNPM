@@ -1,6 +1,6 @@
 {
   "name": "@requiply/embed",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-agnostic core of the Requiply booking widgets: script options, theme tokens, placeholders, the cart store and catalog reads, shared by @requiply/react and @requiply/nuxt",
   "author": "Andrian Zafiiovskiy <andrian.zafiiovskiy@gmail.com>",
   "license": "MIT",

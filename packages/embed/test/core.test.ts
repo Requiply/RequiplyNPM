@@ -27,6 +27,12 @@ describe('script options', () => {
     })
   })
 
+  it('passes the pickup location only when one is set', () => {
+    expect(embedScriptAttributes({ org: 'demo' }, { location: 'kyiv' })['data-location']).toBe('kyiv')
+    expect(embedScriptAttributes({ org: 'demo' }, { location: '  ' })).not.toHaveProperty('data-location')
+    expect(embedScriptAttributes({ org: 'demo' })).not.toHaveProperty('data-location')
+  })
+
   it('writes theme tokens as --rq- variables and drops characters that could end the rule', () => {
     expect(themeCss({ primary: '#016e88', radiusControl: '0px', onPrimary: '' })).toBe(':root { --rq-primary: #016e88; --rq-radius-control: 0px; }')
     expect(themeCss({ surface: 'red; } body { display: none' })).toBe(':root { --rq-surface: red  body  display: none; }')
@@ -43,6 +49,8 @@ describe('placeholderAttributes', () => {
     expect(placeholderAttributes('accountLinks', { hideRegister: true })).toEqual({ 'data-hide-register': 'true' })
     expect(placeholderAttributes('callButton', { iconOnly: true, label: 'Call' })).toEqual({ 'data-label': 'Call', 'data-style': 'icon' })
     expect(placeholderAttributes('datePicker', {})).toEqual({})
+    expect(placeholderAttributes('location', {})).toEqual({})
+    expect(placeholderAttributes('location', { location: 'kyiv', hidden: true })).toEqual({ 'data-location': 'kyiv', 'data-hidden': 'true' })
   })
 })
 

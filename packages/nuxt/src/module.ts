@@ -27,6 +27,7 @@ const COMPONENTS = [
   'RequiplyPortalButton',
   'RequiplyAccountLinks',
   'RequiplyCallButton',
+  'RequiplyLocation',
   'RequiplyProduct',
 ] as const
 

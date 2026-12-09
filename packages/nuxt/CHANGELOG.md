@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- `<RequiplyLocation>` and the `embed.location` option: for a business with several pickup locations, the widgets offer "Any location" or one location next to the dates, count availability there and book there. `embed: { location: 'kyiv' }` starts at one location; `<RequiplyLocation location="kyiv" hidden />` does it for one page. Nothing changes for a business with one location.
+- `RequiplyProduct.byLocation`: units per pickup location on those businesses.
+- Needs the booking portal widget runtime from 2026-12-09.
+
 ## 0.1.1
 
 - `useRequiplyServer()` runs on every server runtime: Nuxt picks a `nuxt/server` version on Nitro v3 (Nuxt 5, or Nuxt 4.7+ with `nitro` installed) and other server builders, and the Nitro 2 version on `nitropack`, as the Nuxt module server compatibility guide describes. Its `event` parameter now also accepts a `nuxt/server` request event.
