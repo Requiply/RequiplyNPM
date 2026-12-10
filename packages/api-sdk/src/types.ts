@@ -1328,7 +1328,10 @@ export interface UtilizationReportParams {
   dateTo?: string;
   groupBy?: 'overall' | 'itemGroup' | 'category';
   sort?: 'highest' | 'lowest';
+  /** Breakdown entries per page, 1-100. */
   limit?: number;
+  /** Breakdown entries to skip: nextOffset of the previous page. */
+  offset?: number;
 }
 
 export interface UtilizationReportResponse {
@@ -1350,6 +1353,10 @@ export interface UtilizationReportResponse {
     utilizationRate: number;
     itemCount: number;
   }>;
+  /** With breakdown: how many groups or categories there are in all. */
+  breakdownTotal?: number;
+  /** With breakdown: the offset of the next page, or null on the last one. */
+  nextOffset?: number | null;
 }
 
 export interface TopItemsReportParams {
