@@ -5,6 +5,7 @@
 - `<RequiplyLocation>` and the `location` embed option: for a business with several pickup locations, the widgets offer "Any location" or one location next to the dates, count availability there and book there. `embed={{ location: 'kyiv' }}` starts at one location; `<RequiplyLocation location="kyiv" hidden />` does it for one page. Nothing changes for a business with one location.
 - `RequiplyProductData.byLocation`: units per pickup location on those businesses.
 - Needs `@requiply/embed` ^0.2.0 and the booking portal widget runtime from 2026-12-09.
+- `@requiply/api-sdk` ^0.5.0 (pickup locations on the public API).
 
 ## 0.1.1
 
