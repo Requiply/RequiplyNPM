@@ -89,7 +89,11 @@ export interface WorkingHours {
   isWorkingDay: boolean;
 }
 
-/** A named date or period the organization is closed. */
+/**
+ * A named date or period that differs from the weekly working hours: closed
+ * when `workingHours` is null or absent, otherwise open with those hours
+ * instead of the weekday's.
+ */
 export interface OrgHoliday {
   name: string;
   /** First day, `YYYY-MM-DD` in the organization's timezone. */
@@ -98,6 +102,15 @@ export interface OrgHoliday {
   endDate: string;
   /** Repeats on the same month and day every year from `startDate` on. */
   repeatsYearly: boolean;
+  /** Special hours of these days; `null` or absent when the organization is closed on them. */
+  workingHours?: {
+    /** `HH:mm`, in the organization's timezone. */
+    startTime: string;
+    /** `HH:mm`, in the organization's timezone. */
+    endTime: string;
+    /** Separate pickup and return times, like a weekly day's periods. */
+    periods?: Array<{ startTime: string; endTime: string; type: "pickup" | "return" | "pickup_and_return" }>;
+  } | null;
 }
 
 export interface PublicV1PricingTier {
