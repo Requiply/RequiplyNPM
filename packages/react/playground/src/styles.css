@@ -22,3 +22,11 @@ h1 { margin: 0 0 12px; }
 .tile__add:disabled { opacity: .5; cursor: not-allowed; }
 .tile__qty { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; text-align: center; border: 1px solid #334155; }
 .tile__qty button { height: 100%; border: 0; background: none; color: #f8fafc; font-size: 18px; cursor: pointer; }
+
+/* Ski demo (VITE_REQUIPLY_DEMO=ski). */
+.ski .grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.ski-tile { max-width: 320px; }
+.ski-sizes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ski-sizes button { min-width: 44px; height: 36px; border: 1px solid #334155; border-radius: 10px; background: none; color: #f8fafc; font: 600 14px Inter, sans-serif; cursor: pointer; }
+.ski-sizes button.on { background: #5eead4; border-color: #5eead4; color: #0f172a; }
+.ski-sizes button:disabled { opacity: .35; cursor: not-allowed; }

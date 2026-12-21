@@ -7,7 +7,7 @@ import type { RequiplyCart, RequiplyProduct } from './types.js'
  */
 export interface EmbedRuntime {
   cart: {
-    items: Array<{ groupId: string, quantity: number }>
+    items: Array<{ groupId: string, quantity: number, variant?: string }>
     bundles: Array<{ bundleId: string, quantity: number, choices?: string[] }>
     saleLines: Array<{ groupId: string, quantity: number }>
     startDate: string | null
@@ -24,13 +24,13 @@ export interface EmbedRuntime {
   subscribe(listener: () => void): () => void
   item(slug: string): RequiplyProduct | null
   itemById(id: string): RequiplyProduct | null
-  maxQuantity(groupId: string): number | null
+  maxQuantity(groupId: string, variant?: string | null): number | null
   price(amount: number): string
   loadBySlugs(slugs: string[]): Promise<void>
   readCatalog(params: { ids?: string[], includeSale?: boolean }): Promise<unknown[]>
-  requestAdd(groupId: string, quantity?: number): void
-  setQuantity(groupId: string, quantity: number): void
-  remove(groupId: string): void
+  requestAdd(groupId: string, quantity?: number, variant?: string | null): void
+  setQuantity(groupId: string, quantity: number, variant?: string | null): void
+  remove(groupId: string, variant?: string | null): void
   clear(): void
   setDates(startDate: string | null, endDate: string | null): void
   openPortal(): Promise<void>
@@ -175,9 +175,10 @@ export function loadSlugs(runtime: EmbedRuntime, slugs: string[]): Promise<void>
 /**
  * Adds a product by slug or id like "Add to booking": asks for dates first when the
  * organization starts bookings from dates, then opens the cart.
+ * @param variant For a product with variants, the picked value (boot size "44").
  * @returns False when the widgets have not loaded or the product is unknown or hidden.
  */
-export async function addToCart(item: string, quantity = 1): Promise<boolean> {
+export async function addToCart(item: string, quantity = 1, variant?: string | null): Promise<boolean> {
   const runtime = embedRuntime()
   if (!runtime || !item) return false
   let product = runtime.itemById(item) ?? runtime.item(item)
@@ -190,7 +191,8 @@ export async function addToCart(item: string, quantity = 1): Promise<boolean> {
     product = runtime.itemById(item)
   }
   if (!product) return false
-  runtime.requestAdd(product.id, quantity)
+  if (variant) runtime.requestAdd(product.id, quantity, variant)
+  else runtime.requestAdd(product.id, quantity)
   return true
 }
 
@@ -217,10 +219,9 @@ export function productLiveState(item: string, fallback: RequiplyProduct | null,
   const hasDates = Boolean(state.cart.startDate && state.cart.endDate)
   const available = live && runtime ? runtime.maxQuantity(live.id) : null
   const id = product?.id
+  const rented = id ? state.cart.items.filter(line => line.groupId === id).reduce((sum, line) => sum + line.quantity, 0) : 0
   const inCart = id
-    ? state.cart.items.find(line => line.groupId === id)?.quantity
-      ?? state.cart.saleLines.find(line => line.saleItemId === id)?.quantity
-      ?? 0
+    ? rented || (state.cart.saleLines.find(line => line.saleItemId === id)?.quantity ?? 0)
     : 0
   return {
     live,

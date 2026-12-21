@@ -165,6 +165,15 @@ export interface RequiplyProduct {
   pricingTiers: Array<{ fromUnit: number, toUnit: number | null, amount: number }>
   /** Filterable product properties. */
   properties: Array<{ key: string, name: string, type: string, value: string | number | boolean | string[] }>
+  /**
+   * Products with variants (boot size, ski length): the values customers pick from, with units
+   * (and free units once dates are chosen). Pass the picked `value` to `addToCart`.
+   */
+  variantField?: {
+    key: string
+    name: string
+    options: Array<{ value: string, units: number, available: number | null, byLocation?: Record<string, number> }>
+  }
 }
 
 /** A rental product in the cart. */
@@ -172,6 +181,8 @@ export interface RequiplyCartLine {
   /** The product (item group) id. */
   groupId: string
   quantity: number
+  /** The variant value these units have (boot size "44"); one line per value. */
+  variant?: string
 }
 
 /** A kit in the cart with the parts chosen for its choice groups. */

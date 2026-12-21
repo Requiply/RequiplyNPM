@@ -29,11 +29,14 @@ export interface UseRequiplyProduct {
   soldOut: boolean
   /** Units of this product in the cart. */
   inCart: number
-  /** Adds like "Add to booking": asks for dates first when bookings start from dates, then opens the cart. */
-  add: (quantity?: number) => Promise<boolean>
-  /** Sets the quantity in the cart; 0 removes it. */
-  setQuantity: (quantity: number) => void
-  remove: () => void
+  /**
+   * Adds like "Add to booking": asks for dates first when bookings start from dates, then opens
+   * the cart. For a product with variants pass the picked value (`product.variantField`).
+   */
+  add: (quantity?: number, variant?: string | null) => Promise<boolean>
+  /** Sets the quantity in the cart (of one variant value when given); 0 removes it. */
+  setQuantity: (quantity: number, variant?: string | null) => void
+  remove: (variant?: string | null) => void
 }
 
 /**
@@ -84,9 +87,9 @@ export function useRequiplyProduct(item: string, options: UseRequiplyProductOpti
     available: live.available,
     soldOut: live.soldOut,
     inCart: live.inCart,
-    add: (quantity = 1) => (product ? addToCart(product.id, quantity) : Promise.resolve(false)),
-    setQuantity: quantity => withProduct(id => embedRuntime()?.setQuantity(id, quantity)),
-    remove: () => withProduct(id => embedRuntime()?.remove(id)),
+    add: (quantity = 1, variant) => (product ? addToCart(product.id, quantity, variant) : Promise.resolve(false)),
+    setQuantity: (quantity, variant) => withProduct(id => (variant ? embedRuntime()?.setQuantity(id, quantity, variant) : embedRuntime()?.setQuantity(id, quantity))),
+    remove: variant => withProduct(id => (variant ? embedRuntime()?.remove(id, variant) : embedRuntime()?.remove(id))),
   }
 }
 
