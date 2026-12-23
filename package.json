@@ -15,5 +15,8 @@
     "build:react": "npm run build -w @requiply/embed && npm run build -w @requiply/react",
     "test:react": "npm run test -w @requiply/embed && npm run test -w @requiply/react",
     "dev:react": "npm run dev -w requiply-react-playground"
+  },
+  "overrides": {
+    "tar": "^8.1.12"
   }
 }
